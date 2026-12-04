@@ -1,0 +1,79 @@
+# Builds, tests and deploys the web app to GitHub Pages.
+name: Publish MY ARC
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'my_arc/**'
+      - '.github/workflows/publish-my-arc.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    env:
+      APP_BASE_PATH: /${{ github.event.repository.name }}/
+      EXAMPLE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/example/
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.7'
+          channel: stable
+
+      - name: Get dependencies
+        working-directory: my_arc
+        run: flutter pub get
+
+      - name: Analyze and test
+        working-directory: my_arc
+        run: |
+          flutter analyze
+          flutter test
+          node --test test/notification-worker.test.cjs
+
+      - name: Build web app
+        working-directory: my_arc
+        run: flutter build web --release --no-wasm-dry-run --base-href "$APP_BASE_PATH" --dart-define="EXAMPLE_URL=$EXAMPLE_URL"
+
+      - name: Build the interactive example from current source
+        working-directory: my_arc
+        run: flutter build web --release --no-wasm-dry-run --target lib/example_main.dart --output build/example-web --base-href "${APP_BASE_PATH}example/"
+
+      - name: Include example and release information
+        run: |
+          mkdir -p my_arc/build/web/example
+          cp -R my_arc/build/example-web/. my_arc/build/web/example/
+          printf '{"commit":"%s"}\n' "$GITHUB_SHA" > my_arc/build/web/release.json
+
+      - name: Configure Pages
+        if: github.repository == 'mrcreater78980-dev/my-arc' || vars.ENABLE_PAGES == 'true'
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Upload web build
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: my_arc/build/web
+
+      - name: Deploy to Pages
+        if: github.repository == 'mrcreater78980-dev/my-arc' || vars.ENABLE_PAGES == 'true'
+        id: deployment
+        uses: actions/deploy-pages@v4

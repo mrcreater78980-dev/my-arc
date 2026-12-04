@@ -1,0 +1,23 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+**/key.properties
+**/*.jks
+**/*.keystore
+
+# Generated dependencies and build output
+**/.dart_tool/
+**/build/
+**/.gradle/
+**/ephemeral/
+**/.plugin_symlinks/
+**/local.properties
+**/.flutter-plugins-dependencies
+**/flutter_export_environment.sh
+**/Generated.xcconfig
+
+# Editor and operating system files
+.idea/
+.DS_Store
+Thumbs.db
