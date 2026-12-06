@@ -7,7 +7,17 @@ class GrowthNotice {
   final String key, title, body, receipt;
 }
 
-bool noticeEligible(AppState state, String key) {
+bool noticeEligible(AppState state, String key, {DateTime? at}) {
+  if (key.startsWith('task:')) {
+    final id = int.tryParse(key.split(':').last);
+    final today = at ?? state.now;
+    return state.tasks.any((task) =>
+        task.id == id &&
+        !task.done &&
+        (task.due == todayLabel ||
+            task.due == dateKey(today) ||
+            task.due == monthDayLabel(today)));
+  }
   if (key.startsWith('habit:')) {
     final id = int.tryParse(key.split(':').last);
     return state.habits.any((h) => h.id == id && !h.done);
@@ -31,6 +41,9 @@ GrowthNotice makeNotice(AppState state, String key, String receipt) {
           ? 'Сайхан амраарай 🌙'
           : 'MY ARC · Чиний жижиг алхам';
   String reason = '';
+  if (key.startsWith('task:')) {
+    title = state.tasks.firstWhere((t) => 'task:${t.id}' == key).title;
+  }
   if (key.startsWith('habit:')) {
     title = state.habits.firstWhere((h) => 'habit:${h.id}' == key).title;
   }
@@ -56,7 +69,7 @@ List<GrowthNotice> dueNotices(AppState state, DateTime now) {
     final s = e.value;
     if (!s.enabled ||
         !s.days.contains(now.weekday) ||
-        !noticeEligible(state, e.key)) {
+        !noticeEligible(state, e.key, at: now)) {
       continue;
     }
     final at = DateTime(now.year, now.month, now.day, s.hour, s.minute);
@@ -73,7 +86,7 @@ List<GrowthNotice> dueNotices(AppState state, DateTime now) {
     }
   }
   for (final e in state.growth.snoozes.entries) {
-    if (!e.value.isAfter(now) && noticeEligible(state, e.key)) {
+    if (!e.value.isAfter(now) && noticeEligible(state, e.key, at: now)) {
       result.add(makeNotice(
           state, e.key, 'snooze:${e.key}:${e.value.toIso8601String()}'));
     }

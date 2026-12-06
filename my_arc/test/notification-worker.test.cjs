@@ -26,6 +26,24 @@ test('habit completion is stored without opening the app',async()=>{
   assert.equal(action.action,'done');assert.equal(action.user,'user-a');assert.equal(action.key,'habit:7');
   assert.equal(worker.opened.length,0);
 });
+test('task completion is stored without opening the app',async()=>{
+  const worker=setup();await worker.click('done',{user:'user-a',key:'task:9',targetUrl:'https://example.test/my-arc/'});
+  const action=[...worker.store.values()][0];
+  assert.equal(action.action,'done');assert.equal(action.key,'task:9');
+  assert.equal(worker.opened.length,0);
+});
+test('browser bridge offers completion and snooze for task notifications',async()=>{
+  const shown=[];
+  const registration={active:true,showNotification:async(title,options)=>shown.push({title,...options})};
+  const Notification={permission:'granted'};
+  const window={isSecureContext:true,Notification};
+  const navigator={serviceWorker:{register:async()=>registration}};
+  const document={currentScript:{src:'https://example.test/my-arc/notifications-bridge.js'}};
+  vm.runInNewContext(readFileSync(path.join(__dirname,'../web/notifications-bridge.js'),'utf8'),{window,navigator,document,Notification,URL,setTimeout,clearTimeout});
+  await window.myArcNotify('Миний ажил','Сануулах цаг',JSON.stringify({user:'a',key:'task:1'}));
+  assert.deepEqual(Array.from(shown[0].actions,a=>a.action),['done','snooze']);
+  assert.equal(shown[0].data.targetUrl,'https://example.test/my-arc/');
+});
 test('snooze stores a timestamp and does not pretend to schedule a closed browser alarm',async()=>{
   const worker=setup();await worker.click('snooze',{user:'user-a',key:'skill:4'});
   assert.equal([...worker.store.values()][0].action,'snooze');

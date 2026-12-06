@@ -65,8 +65,11 @@ class _GrowthHostState extends State<GrowthHost>
     final current = state!, active = session!, user = active.user!.id;
     try {
       current.refreshDay();
-      final minute=current.now.millisecondsSinceEpoch~/60000;
-      if(clockMinute!=minute){clockMinute=minute;current.refreshClock();}
+      final minute = current.now.millisecondsSinceEpoch ~/ 60000;
+      if (clockMinute != minute) {
+        clockMinute = minute;
+        current.refreshClock();
+      }
       final events = jsonDecode(await BrowserNotice.takeActions(user)) as List;
       for (final raw in events) {
         if (!mounted ||
@@ -80,6 +83,12 @@ class _GrowthHostState extends State<GrowthHost>
           final id = int.tryParse(key.split(':').last);
           final at = DateTime.fromMillisecondsSinceEpoch(e['at'] as int);
           if (id != null) current.applyHabitCompletion(id, at);
+        } else if (e['action'] == 'done' && key.startsWith('task:')) {
+          final id = int.tryParse(key.split(':').last);
+          if (id != null) {
+            current.applyTaskCompletion(
+                id, DateTime.fromMillisecondsSinceEpoch(e['at'] as int));
+          }
         } else if (e['action'] == 'snooze' && noticeEligible(current, key)) {
           current.snooze(
               key,
@@ -113,12 +122,16 @@ class _GrowthHostState extends State<GrowthHost>
                       style: const TextStyle(fontWeight: FontWeight.bold)),
                   Text(notice.body),
                   Wrap(spacing: 6, children: [
-                    if (notice.key.startsWith('habit:'))
+                    if (notice.key.startsWith('habit:') ||
+                        notice.key.startsWith('task:'))
                       TextButton(
                           onPressed: () {
-                            current.applyHabitCompletion(
-                                int.parse(notice.key.split(':').last),
-                                current.now);
+                            final id = int.parse(notice.key.split(':').last);
+                            if (notice.key.startsWith('task:')) {
+                              current.applyTaskCompletion(id, current.now);
+                            } else {
+                              current.applyHabitCompletion(id, current.now);
+                            }
                             ScaffoldMessenger.of(context).hideCurrentSnackBar();
                           },
                           child: const Text('✓ Хийлээ',

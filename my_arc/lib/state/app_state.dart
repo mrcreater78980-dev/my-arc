@@ -176,8 +176,12 @@ class AppState extends ChangeNotifier {
     _ensureToday();
     if (before != _day) _changed();
   }
+
   /// Цагтай зурвас, badge-ийг шинэчилнэ; энгийн tick cloud хадгалалт үүсгэхгүй.
-  void refreshClock() { refreshDay(); notifyListeners(); }
+  void refreshClock() {
+    refreshDay();
+    notifyListeners();
+  }
 
   void _ensureToday() {
     if (dateKey(_clock()) != _day) _rollover();
@@ -284,6 +288,29 @@ class AppState extends ChangeNotifier {
     if (tasks.any((t) => t.id == id && t.done)) {
       _celebrate('task:$id', 'За энэ ажлыг бол явуулчихлаа 😎');
     }
+    _changed();
+  }
+
+  /// Мэдэгдлийн давтан ирсэн үйлдэл дууссан ажлыг буцааж нээхгүй.
+  void applyTaskCompletion(int id, DateTime at) {
+    _ensureToday();
+    if (!tasks.any((task) => task.id == id && !task.done)) return;
+    tasks = [
+      for (final task in tasks)
+        if (task.id == id)
+          Task(
+                  id: task.id,
+                  title: task.title,
+                  due: task.due,
+                  time: task.time,
+                  done: true,
+                  doneOn: dateKey(at))
+              .rolledOver(_day)
+        else
+          task,
+    ];
+    growth.snoozes.remove('task:$id');
+    _celebrate('task:$id', 'За энэ ажлыг бол явуулчихлаа 😎');
     _changed();
   }
 
@@ -491,6 +518,25 @@ class AppState extends ChangeNotifier {
       throw ArgumentError('Сануулах өдрөө сонгоно уу');
     }
     growth.schedules[key] = value;
+    if (key.startsWith('task:')) {
+      final id = int.tryParse(key.split(':').last);
+      final time = value.enabled
+          ? '${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}'
+          : null;
+      tasks = [
+        for (final task in tasks)
+          if (task.id == id)
+            Task(
+                id: task.id,
+                title: task.title,
+                due: task.due,
+                time: time,
+                done: task.done,
+                doneOn: task.doneOn)
+          else
+            task,
+      ];
+    }
     if (!value.enabled) growth.snoozes.remove(key);
     _changed();
   }
@@ -621,10 +667,16 @@ class AppState extends ChangeNotifier {
     _changed();
   }
 
-  Set<String> _habitDaysFor(Habit habit) => growth.habitDays.putIfAbsent(habit.id, () {
-    final end=habit.lastDone==null ? null : parseDateKey(habit.lastDone!);
-    return {if(end!=null) for(var i=0;i<habit.streak.clamp(0,3660);i++) dateKey(addDays(end,-i))};
-  });
+  Set<String> _habitDaysFor(Habit habit) =>
+      growth.habitDays.putIfAbsent(habit.id, () {
+        final end =
+            habit.lastDone == null ? null : parseDateKey(habit.lastDone!);
+        return {
+          if (end != null)
+            for (var i = 0; i < habit.streak.clamp(0, 3660); i++)
+              dateKey(addDays(end, -i))
+        };
+      });
 
   int _nextId(Iterable<int> ids) =>
       ids.fold<int>(0, (largest, id) => id > largest ? id : largest) + 1;

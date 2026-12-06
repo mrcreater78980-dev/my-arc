@@ -4,6 +4,7 @@ import '../models/data.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/components.dart';
+import '../widgets/growth_editors.dart';
 
 class TasksScreen extends StatelessWidget {
   const TasksScreen({super.key});
@@ -24,15 +25,18 @@ class TasksScreen extends StatelessWidget {
           runSpacing: 10,
           spacing: 12,
           children: [
-            FilterTabs<TaskFilter>(
-              items: const [
-                (TaskFilter.today, 'Өнөөдөр'),
-                (TaskFilter.planned, 'Төлөвлөсөн'),
-                (TaskFilter.completed, 'Дууссан'),
-              ],
-              selected: filter,
-              badge: '${visible.length}',
-              onSelect: state.setFilter,
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: FilterTabs<TaskFilter>(
+                items: const [
+                  (TaskFilter.today, 'Өнөөдөр'),
+                  (TaskFilter.planned, 'Төлөвлөсөн'),
+                  (TaskFilter.completed, 'Дууссан'),
+                ],
+                selected: filter,
+                badge: '${visible.length}',
+                onSelect: state.setFilter,
+              ),
             ),
             Text('${state.tasksDone} / ${state.tasks.length} хийгдсэн',
                 style: const TextStyle(
@@ -55,17 +59,22 @@ class TasksScreen extends StatelessWidget {
               : Column(
                   children: [
                     for (final task in visible)
-                      ListRow(
-                        large: true,
-                        title: task.title,
-                        subtitle: task.due,
-                        checked: task.done,
-                        onChanged: () => state.toggleTask(task.id),
-                        trailing: task.time != null
-                            ? TimeLabel(task.time)
-                            : const Icon(Icons.calendar_today_outlined,
-                                size: 17, color: AppColors.faint),
-                      ),
+                      Column(children: [
+                        ListRow(
+                          large: true,
+                          title: task.title,
+                          subtitle: task.due,
+                          checked: task.done,
+                          onChanged: () => state.toggleTask(task.id),
+                          trailing: task.time != null
+                              ? TimeLabel(task.time)
+                              : const Icon(Icons.calendar_today_outlined,
+                                  size: 17, color: AppColors.faint),
+                        ),
+                        if (!task.done)
+                          ScheduleTile(
+                              target: 'task:${task.id}', title: 'Сануулах цаг'),
+                      ]),
                   ],
                 ),
         ),
@@ -77,15 +86,19 @@ class TasksScreen extends StatelessWidget {
             child: Column(
               children: [
                 for (final task in planned)
-                  ListRow(
-                    large: true,
-                    title: task.title,
-                    subtitle: task.due,
-                    checked: task.done,
-                    onChanged: () => state.toggleTask(task.id),
-                    trailing: const Icon(Icons.calendar_today_outlined,
-                        size: 17, color: AppColors.faint),
-                  ),
+                  Column(children: [
+                    ListRow(
+                      large: true,
+                      title: task.title,
+                      subtitle: task.due,
+                      checked: task.done,
+                      onChanged: () => state.toggleTask(task.id),
+                      trailing: const Icon(Icons.calendar_today_outlined,
+                          size: 17, color: AppColors.faint),
+                    ),
+                    ScheduleTile(
+                        target: 'task:${task.id}', title: 'Сануулах цаг'),
+                  ]),
               ],
             ),
           ),

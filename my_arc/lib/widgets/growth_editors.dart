@@ -122,7 +122,9 @@ class ScheduleTile extends StatelessWidget {
           style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
       subtitle: Text(
           schedule.enabled
-              ? '${time.format(context)} · ${schedule.days.length} өдөр'
+              ? target.startsWith('task:')
+                  ? time.format(context)
+                  : '${time.format(context)} · ${schedule.days.length} өдөр'
               : 'Унтраалттай',
           style: const TextStyle(fontSize: 12)),
       trailing: const Icon(Icons.chevron_right),
@@ -145,6 +147,7 @@ class _ScheduleDialog extends StatefulWidget {
 }
 
 class _ScheduleDialogState extends State<_ScheduleDialog> {
+  bool get isTask => widget.target.startsWith('task:');
   late bool enabled = widget.state.growth.scheduleFor(widget.target).enabled;
   late TimeOfDay time = TimeOfDay(
       hour: widget.state.growth.scheduleFor(widget.target).hour,
@@ -182,28 +185,33 @@ class _ScheduleDialogState extends State<_ScheduleDialog> {
                               }
                             }),
                   const SizedBox(height: 12),
-                  Wrap(spacing: 5, children: [
-                    for (var d = 1; d <= 7; d++)
-                      FilterChip(
-                          label: Text(const [
-                            'Да',
-                            'Мя',
-                            'Лх',
-                            'Пү',
-                            'Ба',
-                            'Бя',
-                            'Ня'
-                          ][d - 1]),
-                          selected: days.contains(d),
-                          onSelected: busy
-                              ? null
-                              : (v) => setState(() {
-                                    v ? days.add(d) : days.remove(d);
-                                  }))
-                  ]),
+                  if (!isTask)
+                    Wrap(spacing: 5, children: [
+                      for (var d = 1; d <= 7; d++)
+                        FilterChip(
+                            label: Text(const [
+                              'Да',
+                              'Мя',
+                              'Лх',
+                              'Пү',
+                              'Ба',
+                              'Бя',
+                              'Ня'
+                            ][d - 1]),
+                            selected: days.contains(d),
+                            onSelected: busy
+                                ? null
+                                : (v) => setState(() {
+                                      v ? days.add(d) : days.remove(d);
+                                    }))
+                    ]),
                   const SizedBox(height: 12),
+                  if (isTask)
+                    const Text(
+                        'Тухайн өдрийн дуусаагүй ажлыг сонгосон цагт сануулна.',
+                        style: TextStyle(fontSize: 12)),
                   const Text(
-                      'Утасны орон нутгийн цагаар. Цэнэг хэмнэх үед бага зэрэг хожимдож болно.',
+                      'Орон нутгийн цагаар. Энэ хуудас нээлттэй үед сануулна. Утас унтсан эсвэл хуудас хаалттай үед хожимдож болно.',
                       style: TextStyle(fontSize: 12)),
                   if (error != null)
                     Text(error!,
@@ -218,7 +226,7 @@ class _ScheduleDialogState extends State<_ScheduleDialog> {
               onPressed: busy
                   ? null
                   : () async {
-                      if (enabled && days.isEmpty) {
+                      if (!isTask && enabled && days.isEmpty) {
                         setState(() => error = 'Дор хаяж нэг өдөр сонгоорой');
                         return;
                       }
@@ -231,7 +239,9 @@ class _ScheduleDialogState extends State<_ScheduleDialog> {
                               enabled: enabled,
                               hour: time.hour,
                               minute: time.minute,
-                              days: days.toList()..sort()));
+                              days: isTask
+                                  ? [1, 2, 3, 4, 5, 6, 7]
+                                  : (days.toList()..sort())));
                       Navigator.pop(context);
                     },
               child: Text(busy ? 'Түр хүлээнэ үү…' : 'Хадгалах'))

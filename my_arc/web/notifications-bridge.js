@@ -30,7 +30,7 @@
     await reg.showNotification(title, {
       body, tag: `${data.user}:${data.key}`, icon: new URL('icons/Icon-192.png',base).href,
       data,
-      actions: data.key.startsWith('habit:') ? [
+      actions: (data.key.startsWith('habit:') || data.key.startsWith('task:')) ? [
         {action:'done',title:'✓ Хийлээ'}, {action:'snooze',title:'10 минутын дараа'}
       ] : [{action:'snooze',title:'10 минутын дараа'}],
     });

@@ -123,6 +123,9 @@ class _AppShellState extends State<AppShell> {
           if (skill != null) openSkill(context, skill);
         } else if (target.startsWith('habit:')) {
           _navigate(AppPage.habits);
+        } else if (target.startsWith('task:')) {
+          state.setFilter(TaskFilter.today);
+          _navigate(AppPage.tasks);
         }
       });
     }

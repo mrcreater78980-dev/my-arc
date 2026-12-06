@@ -262,6 +262,9 @@ String encouragement(MessageTone tone, String key, DateTime day,
   }
   if (key == 'morning') return morning[(day.day - 1) % morning.length];
   if (key == 'evening') return evening[(day.day - 1) % evening.length];
+  if (key.startsWith('task:')) {
+    return 'Ажлын цаг ирлээ 😎 Нэг жижиг алхмаас эхэлчихье.';
+  }
   return key.startsWith('habit:')
       ? 'Дадлын цаг ирлээ 😎 Жижигхэн юм хийчихээд өөрөөрөө бахархчихъя.'
       : 'Сурах цаг болчихлоо 👀 Өнөөдрийн 5 минутаа хийчих үү?';
